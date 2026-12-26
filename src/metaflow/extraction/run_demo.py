@@ -6,6 +6,7 @@ from metaflow.extraction.manager import ExtractionManager
 from metaflow.extraction.models import ExtractionRequest
 from metaflow.storage.local_storage import LocalStorage
 
+
 def main():
 
     storage = LocalStorage("data/landing")

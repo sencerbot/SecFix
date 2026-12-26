@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: metaflow-postgres
+    environment:
+      POSTGRES_DB: metaflow
+      POSTGRES_USER: metaflow
+      POSTGRES_PASSWORD: metaflow
+    ports:
+      - "5432:5432"
+    volumes:
+      - metaflow_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U metaflow -d metaflow"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  metaflow_pgdata:

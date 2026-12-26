@@ -1,0 +1,24 @@
+entity: contacts
+description: Future contact entity. Registered but disabled until a source exists.
+primary_key: contact_key
+schema_version: "0.1"
+columns:
+  - {name: contact_key, type: string, nullable: false}
+  - {name: email, type: string, nullable: false}
+  - {name: company_domain, type: string, nullable: true}
+sources:
+  hubspot:
+    priority: 1
+    mappings:
+      source_record_id: hs_object_id
+      email: email
+      company_domain: company_domain
+scd:
+  type: 1
+  tracked_columns: [email, company_domain]
+audit:
+  fields: [created_at, updated_at, source_name, batch_id, record_hash]
+layers:
+  bronze: {enabled: false, mode: append_only}
+  silver: {enabled: false, mode: scd1}
+  gold: {enabled: false, mode: business_ready}

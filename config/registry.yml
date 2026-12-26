@@ -1,0 +1,7 @@
+entities:
+  - name: companies
+    config: tables/companies.yml
+    enabled: true
+  - name: contacts
+    config: tables/contacts.yml
+    enabled: false
