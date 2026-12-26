@@ -10,6 +10,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from metaflow.ai.ml_scoring import ensure_model, train_model
 from metaflow.config.loader import load_config
 from metaflow.core.logging import get_logger
 from metaflow.database.engine import (
@@ -54,6 +55,7 @@ class MetaFlow:
         self.landing_root = self.root / storage.landing_path
         self.gold_root = self.root / storage.gold_path
         self.simulator_root = self.root / storage.source_simulator_path
+        self.model_path = self.root / "data/storage/models/lead_scorer.pkl"
         url = database_url_from_env(database_url)
         if url.startswith("sqlite:///") and not url.startswith("sqlite:////"):
             # Anchor relative SQLite paths to the project root, not the CWD.
@@ -114,7 +116,7 @@ class MetaFlow:
                                      records_out=result["entities_resolved"])
                     upsert_checkpoint(session, "all", "companies", "silver", run_id, None)
                 if "gold" in selected:
-                    result = build_gold(session, self.gold_root)
+                    result = build_gold(session, self.gold_root, self.model_path)
                     gold_summary = {k: v for k, v in result.items() if k != "rows"}
                     summary["layers"]["gold"] = gold_summary
                     summary["gold_rows"] = result["rows"]
@@ -132,8 +134,12 @@ class MetaFlow:
         logger.info("pipeline succeeded run_id=%s counts=%s", run_id, summary.get("counts"))
         return summary
 
+    def train_ml(self) -> dict[str, Any]:
+        return train_model(self.model_path)
+
     def demo(self) -> dict[str, Any]:
         generate_sources(self.simulator_root)
+        ensure_model(self.model_path)  # fresh clone: train synthetic model once
         return self.run()
 
     def status(self) -> dict[str, Any]:

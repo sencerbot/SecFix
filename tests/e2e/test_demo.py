@@ -25,7 +25,12 @@ def test_full_demo_rerun_is_idempotent(project_root: Path) -> None:
     gold_file = project_root / "data/gold/companies.jsonl"
     rows = [json.loads(line) for line in gold_file.read_text().splitlines()]
     assert len(rows) == 8
-    assert rows[0]["lead_score"] >= rows[-1]["lead_score"]
+    assert rows[0]["ml_score"] >= rows[-1]["ml_score"]
+    for row in rows:
+        assert row["ml_score"] is not None and 0 <= row["ml_score"] <= 100
+        assert row["ml_action"] in {"Call today", "Nurture", "Skip for now"}
+        assert row["ml_model_version"]
+        assert "synthetic" in row["ml_method"]
     acme = [r for r in rows if r["domain"] == "acme.de"][0]
     assert acme["lead_score"] >= 70
     assert "Call today" in acme["explanation"]

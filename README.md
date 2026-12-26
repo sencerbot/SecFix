@@ -4,10 +4,12 @@ MetaFlow automates extraction, ingestion, transformation, monitoring and
 governance of GTM data pipelines. Adding a source or entity should mostly
 mean configuration plus a connector — not a new pipeline.
 
-**Current state: runnable local MVP.** Salesforce/HubSpot are simulated with
-synthetic files, storage is local filesystem, signal classification is
-transparent rules behind an AI-ready interface, and the control plane runs on
-SQLite by default or PostgreSQL via Docker. No real CRM APIs, AWS, or LLM are
+**Current state: runnable local MVP with ML scoring v2.** Salesforce/HubSpot
+are simulated with synthetic files, storage is local filesystem, signal
+classification is transparent rules behind an AI-ready interface (optional
+local Ollama LLM, disabled by default), Gold companies carry both a
+deterministic rule score and an ML probability, and the control plane runs
+on SQLite by default or PostgreSQL via Docker. No real CRM APIs or AWS are
 claimed yet.
 
 > Design rule: deterministic code decides truth (dedupe, validation, sync,
@@ -69,8 +71,11 @@ uv run python -m metaflow status
 
 Expected demo result: Salesforce 8 + HubSpot 7 records → 15 Bronze records →
 8 resolved Silver companies → 8 Gold companies, Acme/DataSphere scoring
-90/100 with a "Call today because…" explanation. Gold output is written to
-`data/gold/companies.jsonl`; the SQLite control plane is `data/metaflow.db`.
+90/100 by rules and 87/85 by ML, each with a "Call today because…"
+explanation. The demo trains the ML model first if the artifact is missing,
+so a fresh clone works with no extra step. Gold output is written to
+`data/gold/companies.jsonl`; the SQLite control plane is `data/metaflow.db`;
+the model artifact lives in gitignored `data/storage/models/`.
 
 Other commands:
 
@@ -78,10 +83,57 @@ Other commands:
 uv run python -m metaflow generate-sources
 uv run python -m metaflow run --layer silver --layer gold   # independent layers
 uv run python -m metaflow init-db
+uv run python -m metaflow train-ml
 uv run pytest -q
 uv run ruff check src tests migrations
 uv run mypy src/metaflow
 ```
+
+## ML scoring v2 (and the small-LLM option)
+
+The Gold layer has **8 companies**. That is far too little data to train ML,
+and this project does not pretend otherwise. Instead, `train-ml` generates a
+deterministic synthetic dataset of **4,000 companies** whose labels are noisy
+Bernoulli draws from a hidden propensity function (ICP size, compliance
+market, security/enterprise/growth signals, industry, source count,
+data-quality flags, plus interactions and Gaussian noise), then trains an
+interpretable **logistic regression** (scikit-learn) on a stratified
+75/25 split. The deterministic rule score is deliberately **not** a feature,
+so there is no target leakage; labels are probabilistic, not a rule replay.
+
+Actual run (seed 42, 3,000 train / 1,000 test, 47.1% positive rate):
+
+| Model | ROC-AUC | Precision | Recall | F1 | Brier |
+|---|---:|---:|---:|---:|---:|
+| Logistic regression (shipped) | 0.784 | 0.712 | 0.652 | 0.681 | 0.188 |
+| Hist. gradient boosting (comparison) | 0.746 | 0.664 | 0.675 | 0.670 | 0.207 |
+
+These metrics measure recovery of the synthetic generating process, **not**
+real-world deal prediction. Circularity limit: the synthetic propensity
+encodes the same GTM beliefs as the rule score, so agreement between ML and
+rules is expected and proves nothing about real buyers. Replace synthetic
+labels with real CRM won/lost outcomes before trusting this in production.
+
+Gold rows now carry `ml_score` (0–100 probability), `ml_probability`,
+`ml_action`, `ml_top_features` (largest coefficient × standardised-value
+contributions), `ml_model_version` and `ml_explanation`, alongside the rule
+`lead_score`. If the model artifact is missing, Gold still builds with
+`ml_method: rules-fallback…` and null ML fields.
+
+```bash
+uv run python -m metaflow train-ml   # retrain; writes data/storage/models/
+uv run python -m metaflow demo       # auto-trains once if artifact missing
+```
+
+Model binary + metadata JSON are written to gitignored
+`data/storage/models/lead_scorer.pkl` / `.json` and never committed.
+
+**Small LLM:** no LLM is downloaded or trained. An optional Ollama signal
+classifier sits behind the same interface, disabled unless
+`METAFLOW_OLLAMA_MODEL` is set (endpoint `METAFLOW_OLLAMA_URL`, default
+`http://localhost:11434`). It enforces strict JSON validation and a 5-second
+timeout, and falls back to rules on any error. It is not tested against a
+live Ollama instance in this repo.
 
 ## Run with PostgreSQL
 
@@ -127,9 +179,9 @@ src/metaflow/
   database/             SQLAlchemy models, engine/session, repositories
   ingestion/            manifest discovery -> Bronze, quarantine
   layers/               Silver (resolution/SCD), Gold (score/signals)
-  ai/                   signal classifier interface + rules fallback + scoring
+  ai/                   signals + rules fallback, ML scoring v2, optional Ollama LLM
   orchestrator.py       layer coordination, run/checkpoint tracking
-  cli.py                demo | run | status | init-db | generate-sources
+  cli.py                demo | run | status | init-db | generate-sources | train-ml
 migrations/             Alembic (initial control-plane migration)
 tests/                  unit · integration · e2e
 docker-compose.yml      PostgreSQL 16
@@ -154,7 +206,9 @@ docker-compose.yml      PostgreSQL 16
 - Sources are synthetic files, not Salesforce/HubSpot APIs.
 - One entity (`companies`) is enabled end-to-end; `contacts` is config-only.
 - Entity resolution is exact-key (domain/name), not fuzzy/ML matching.
-- Scoring is deterministic rules; no LLM is integrated.
+- ML scoring is trained on synthetic labels (8 Gold rows cannot train a model);
+  metrics do not measure real-world deal prediction. Optional Ollama LLM
+  classifier is env-gated, off by default, and untested against live Ollama.
 - Local filesystem storage only; no S3 adapter yet.
 - Single-process orchestrator; no distributed execution or locking yet.
 - PostgreSQL path is implemented and migration-tested on SQLite; verify
