@@ -1,7 +1,0 @@
-{"hs_object_id": "C001", "name": "ACME GMBH", "domain": "acme.de", "country": "Germany", "numberofemployees": 200, "hs_lastmodifieddate": "2026-12-18T13:22:53.465817+00:00"}
-{"hs_object_id": "C002", "name": "TECHNOVA SOLUTIONS", "domain": "technova.com", "country": "United States", "numberofemployees": 500, "hs_lastmodifieddate": "2026-12-19T13:22:53.465827+00:00"}
-{"hs_object_id": "C003", "name": "BLUESKY TECHNOLOGIES", "domain": "bluesky.io", "country": "India", "numberofemployees": 120, "hs_lastmodifieddate": "2026-12-19T13:22:53.465830+00:00"}
-{"hs_object_id": "C004", "name": "DATASPHERE LTD", "domain": "datasphere.co.uk", "country": "United Kingdom", "numberofemployees": 350, "hs_lastmodifieddate": "2026-12-22T13:22:53.465832+00:00"}
-{"hs_object_id": "H001", "name": "Acme GmbH", "domain": "www.acme.de", "country": "DE", "numberofemployees": 250, "hs_lastmodifieddate": "2026-12-25T13:22:53.465834+00:00"}
-{"hs_object_id": "H002", "name": "TechNova Solutions ", "domain": "https://technova.com", "country": "USA", "numberofemployees": "500", "hs_lastmodifieddate": "2026-12-24T13:22:53.465836+00:00"}
-{"hs_object_id": "H003", "name": "Unknown Corporation", "domain": null, "country": null, "numberofemployees": null, "hs_lastmodifieddate": "2026-12-22T13:22:53.465837+00:00"}

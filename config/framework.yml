@@ -1,0 +1,27 @@
+framework:
+  name: metaflow
+  version: 0.1.0
+  environment: local
+
+storage:
+  provider: local
+  landing_path: data/landing
+  gold_path: data/gold
+  quarantine_path: data/quarantine
+  source_simulator_path: data/source_simulator
+
+ingestion:
+  format: jsonl
+  discovery_mode: manifest_scan
+
+checkpoint:
+  enabled: true
+
+retry:
+  max_attempts: 3
+  initial_backoff_seconds: 0.1
+  backoff_multiplier: 2.0
+
+audit:
+  enabled: true
+  structured_logging: true

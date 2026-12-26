@@ -1,0 +1,53 @@
+entity: companies
+description: Canonical company entity resolved across CRM sources.
+primary_key: company_key
+schema_version: "1.0"
+
+columns:
+  - {name: company_key, type: string, nullable: false}
+  - {name: company_name, type: string, nullable: false}
+  - {name: domain, type: string, nullable: true}
+  - {name: country_code, type: string, nullable: true}
+  - {name: employee_count, type: integer, nullable: true}
+  - {name: industry, type: string, nullable: true}
+  - {name: signals_text, type: string, nullable: true}
+  - {name: source_updated_at, type: datetime, nullable: true}
+
+sources:
+  salesforce:
+    priority: 1
+    mappings:
+      source_record_id: Id
+      company_name: Name
+      domain: Website
+      country_code: BillingCountry
+      employee_count: NumberOfEmployees
+      industry: Industry
+      signals_text: Description
+      source_updated_at: LastModifiedDate
+  hubspot:
+    priority: 2
+    mappings:
+      source_record_id: hs_object_id
+      company_name: name
+      domain: domain
+      country_code: country
+      employee_count: numberofemployees
+      industry: industry
+      signals_text: description
+      source_updated_at: hs_lastmodifieddate
+
+scd:
+  type: 2
+  tracked_columns: [company_name, domain, country_code, employee_count, industry, signals_text]
+  effective_from: effective_from
+  effective_to: effective_to
+  is_current: is_current
+
+audit:
+  fields: [created_at, updated_at, source_name, batch_id, record_hash]
+
+layers:
+  bronze: {enabled: true, mode: append_only}
+  silver: {enabled: true, mode: scd2}
+  gold: {enabled: true, mode: business_ready}

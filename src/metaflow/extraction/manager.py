@@ -1,5 +1,15 @@
-from datetime import datetime, timezone
-from pathlib import Path
+"""Extraction coordination: validate, publish data, publish manifest last.
+
+Duplicate handling: if the landing zone already contains a manifest for the
+same source/entity with the same SHA-256 checksum, extraction is a no-op and
+the existing manifest is returned with status ``duplicate``. Re-running the
+pipeline therefore never creates a second copy of identical source data.
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import UTC, datetime
 from uuid import uuid4
 
 from metaflow.extraction.base import BaseExtractor
@@ -12,42 +22,49 @@ from metaflow.storage.base import BaseStorage
 class ExtractionManager:
     """Coordinates extraction, validation and atomic file publication."""
 
-    def __init__(
-        self,
-        extractor: BaseExtractor,
-        storage: BaseStorage,
-    ) -> None:
+    def __init__(self, extractor: BaseExtractor, storage: BaseStorage) -> None:
         self.extractor = extractor
         self.storage = storage
         self.manifest_builder = ManifestBuilder()
 
+    def find_existing(
+        self, source_name: str, entity_name: str, checksum: str
+    ) -> FileManifest | None:
+        prefix = f"{source_name}/{entity_name}"
+        for key in self.storage.list_files(prefix):
+            if not key.endswith("manifest.json"):
+                continue
+            try:
+                manifest = FileManifest.model_validate(
+                    json.loads(self.storage.read_file(key).decode("utf-8"))
+                )
+            except Exception:  # noqa: BLE001 - a corrupt manifest is not a duplicate
+                continue
+            if manifest.checksum == checksum:
+                return manifest
+        return None
+
     def run(self, request: ExtractionRequest) -> FileManifest:
         artifact = self.extractor.extract(request)
-
-        batch_id = str(uuid4())
-        extracted_at = datetime.now(timezone.utc)
-
-        date_path = extracted_at.strftime("%Y/%m/%d")
-
-        relative_directory = (
-            f"{request.source_name}/"
-            f"{request.entity_name}/"
-            f"{date_path}/"
-            f"{batch_id}"
-        )
-
-        data_path = f"{relative_directory}/data.jsonl"
-        manifest_path = f"{relative_directory}/manifest.json"
-
         # Validate and inspect before publishing anything.
         metadata = self.manifest_builder.build(artifact.staged_file)
 
-        # Publish the data first.
-        published_uri = self.storage.publish_file(
-            artifact.staged_file,
-            data_path,
+        existing = self.find_existing(
+            request.source_name, request.entity_name, metadata["checksum"]
         )
+        if existing is not None:
+            return existing.model_copy(update={"status": "duplicate"})
 
+        batch_id = str(uuid4())
+        extracted_at = datetime.now(UTC)
+        relative_directory = (
+            f"{request.source_name}/{request.entity_name}/"
+            f"{extracted_at.strftime('%Y/%m/%d')}/{batch_id}"
+        )
+        # Publish the data first; the manifest is the completion marker.
+        published_uri = self.storage.publish_file(
+            artifact.staged_file, f"{relative_directory}/data.jsonl"
+        )
         manifest = FileManifest(
             batch_id=batch_id,
             source_name=request.source_name,
@@ -60,11 +77,7 @@ class ExtractionManager:
             checksum=metadata["checksum"],
             extracted_at=extracted_at,
         )
-
-        # Manifest is published last and acts as the completion marker.
         self.storage.publish_json(
-            manifest.model_dump(mode="json"),
-            manifest_path,
+            manifest.model_dump(mode="json"), f"{relative_directory}/manifest.json"
         )
-
         return manifest
