@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from metaflow.extraction.models import (
+from metaflow.pipeline.extraction.models import (
     ExtractionArtifact,
     ExtractionRequest,
 )

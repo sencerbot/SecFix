@@ -8,7 +8,7 @@ from pathlib import Path
 from sqlalchemy import Engine, create_engine, inspect, text
 from sqlalchemy.orm import Session, sessionmaker
 
-from metaflow.database.models import Base
+from metaflow.infrastructure.database.models import Base
 
 SCHEMAS = ["metadata", "control", "monitoring", "bronze", "silver", "gold"]
 DEFAULT_DATABASE_URL = "sqlite:///data/metaflow.db"

@@ -39,7 +39,7 @@ class RulesSignalClassifier:
 def classify_signals(text: str, classifier: SignalClassifier | None = None) -> dict[str, Any]:
     if classifier is None:
         # Optional local LLM (Ollama), disabled unless env-configured.
-        from metaflow.ai.llm_classifier import classifier_from_env
+        from metaflow.intelligence.llm_classifier import classifier_from_env
 
         classifier = classifier_from_env() or RulesSignalClassifier()
     return classifier.classify(text)

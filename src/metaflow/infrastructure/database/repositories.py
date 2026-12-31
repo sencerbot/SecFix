@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from metaflow.config.loader import LoadedConfig
-from metaflow.database.models import (
+from metaflow.infrastructure.database.models import (
     BronzeRecord,
     ConfigurationVersion,
     FileRegistry,

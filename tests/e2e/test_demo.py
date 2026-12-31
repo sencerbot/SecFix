@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from metaflow.orchestrator import MetaFlow
+from metaflow.application.orchestrator import MetaFlow
 
 
 def test_full_demo_rerun_is_idempotent(project_root: Path) -> None:

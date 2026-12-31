@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from alembic import op
 
-from metaflow.database.models import Base
+from metaflow.infrastructure.database.models import Base
 
 revision = "0001_initial"
 down_revision = None

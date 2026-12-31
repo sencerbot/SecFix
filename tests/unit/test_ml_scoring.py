@@ -1,5 +1,5 @@
-from metaflow.ai.llm_classifier import validate_llm_signals
-from metaflow.ai.ml_scoring import (
+from metaflow.intelligence.llm_classifier import validate_llm_signals
+from metaflow.intelligence.ml_scoring import (
     FEATURE_NAMES,
     generate_synthetic_dataset,
     predict_company,

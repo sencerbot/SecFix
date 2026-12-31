@@ -169,23 +169,93 @@ strings (`"200 employees"`) and invalid values (`"Unknown"`).
 
 ## Project structure
 
+The Python package is grouped by architectural responsibility. The pipeline
+stages live together; concrete database and storage implementations are kept
+away from orchestration and business transformations.
+
 ```text
-config/                 framework.yml · registry.yml · tables/companies.yml (+ contacts, disabled)
 src/metaflow/
-  config/               Pydantic models + YAML loader
-  core/                 structured JSON logging, retry/backoff
-  extraction/           base, local-file connector, manager, manifests, source simulator
-  storage/              storage abstraction + local filesystem
-  database/             SQLAlchemy models, engine/session, repositories
-  ingestion/            manifest discovery -> Bronze, quarantine
-  layers/               Silver (resolution/SCD), Gold (score/signals)
-  ai/                   signals + rules fallback, ML scoring v2, optional Ollama LLM
-  orchestrator.py       layer coordination, run/checkpoint tracking
-  cli.py                demo | run | status | init-db | generate-sources | train-ml
-migrations/             Alembic (initial control-plane migration)
-tests/                  unit · integration · e2e
-docker-compose.yml      PostgreSQL 16
+  __main__.py                  Python module entry point
+  application/
+    orchestrator.py            Coordinates configured pipeline runs
+  interfaces/
+    cli.py                     Command-line interface
+  config/                      YAML loading and Pydantic configuration models
+  core/                        Shared logging and retry utilities
+  pipeline/
+    extraction/
+      connectors/              Source-specific extraction adapters
+      manifests/               Batch manifest models and builders
+      simulator.py             Synthetic CRM source-file generator
+      manager.py               Extraction lifecycle and publication
+    layers/
+      bronze.py                Manifest validation, quarantine and raw ingestion
+      silver.py                Canonicalisation, identity resolution and SCD
+      gold.py                  Business-ready output and scoring enrichment
+  infrastructure/
+    database/                  SQLAlchemy models, sessions and repositories
+    storage/                   Storage interface and local filesystem adapter
+  intelligence/                Rules, ML scoring and optional LLM classification
+
+config/                        Framework, entity registry and table definitions
+data/source_simulator/         Bundled local Salesforce/HubSpot sample inputs
+examples/                      Small standalone usage examples
+migrations/                    Alembic migrations
+tests/
+  unit/                        Isolated unit tests
+  integration/                 Cross-component pipeline tests
+  e2e/                         End-to-end CLI/pipeline tests
+.github/workflows/             CI quality checks
 ```
+
+### How to navigate the code
+
+- Start with `interfaces/cli.py` to see the available commands.
+- Read `application/orchestrator.py` to understand how a run is coordinated.
+- Follow `pipeline/extraction` → `pipeline/layers/bronze.py` →
+  `pipeline/layers/silver.py` → `pipeline/layers/gold.py` to trace data flow.
+- Look in `infrastructure` for database and file-storage implementations.
+- Look in `intelligence` for deterministic signals, ML scoring and the
+  optional local-LLM classifier.
+## Configuration-driven execution and reliability hardening
+
+The reliability branch makes several of the framework's existing design
+intentions operational:
+
+- Enabled entities are resolved through the entity registry. Extraction sources
+  are enumerated from each entity's YAML sources mapping rather than a fixed
+  Salesforce/HubSpot tuple. With the current local connector, each source is
+  expected at data/source_simulator/<source>/<entity>.jsonl.
+- Per-entity layer switches are honoured. Silver and Gold currently have
+  company-specific implementations; enabling those layers for another entity
+  fails explicitly until a handler and entity-specific persistence model exist.
+- Bronze ingestion validates files as a stream, verifies size and checksum,
+  then inserts bounded batches. A file's Bronze rows and its FileRegistry status
+  are committed together in one database transaction.
+- Malformed manifests and invalid data files are recorded in quarantine rather
+  than silently disappearing from discovery.
+- Manifest file paths are constrained to the landing root to prevent a crafted
+  manifest URI from reading files outside the landing zone.
+- Silver scans Bronze with bounded result fetching and can bridge a name-only
+  Silver identity to a domain key only when the accumulated source history
+  yields exactly one matching domain. Ambiguous names are deliberately not
+  auto-merged.
+- Employee-count parsing rejects ranges, decimals, and magnitude expressions
+  instead of accepting the first number as if it were an exact count.
+- Gold's source_count counts distinct source systems rather than the number
+  of source records. Layer failures are recorded with their layer/entity
+  context after rolling back any failed database transaction.
+
+### Current scope after this hardening
+
+This is still a local, single-process MVP. The local-file connector is the only
+implemented connector; the storage adapter is still local filesystem; Silver
+groups canonical rows in process memory; Gold is implemented only for
+companies; and there is no distributed lock, work queue, scheduler, or
+checkpoint-driven resume. The new bounded Bronze ingestion and Bronze query
+fetching improve memory behaviour, but they do not make the whole pipeline a
+distributed large-data engine. Real CRM APIs and production ML labels remain
+future work.
 
 ## AWS roadmap (step 2, not built yet)
 
