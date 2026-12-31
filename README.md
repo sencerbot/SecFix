@@ -167,6 +167,21 @@ strings (`"200 employees"`) and invalid values (`"Unknown"`).
 | Duplicate companies across CRMs | One golden record, all source IDs retained |
 | Invalid employee count | `null` + quality flag, record still resolved |
 
+## Continuous integration
+
+Two GitHub Actions workflows protect the project:
+
+- **Python quality checks** runs the complete pytest suite and Ruff on pushes
+  to `main` and pull requests.
+- **MetaFlow demo smoke test** runs the actual demo through both
+  `python -m metaflow demo` and the installed `metaflow demo` command,
+  checks the control-plane status, and runs the end-to-end regression test
+  that verifies expected Gold output and idempotency on a second run. It runs
+  on pushes to `main`, pull requests targeting `main`, and manual dispatch.
+
+The demo workflow uses a dedicated SQLite database and a fresh GitHub runner,
+so it does not depend on local developer state.
+
 ## Project structure
 
 The Python package is grouped by architectural responsibility. The pipeline
