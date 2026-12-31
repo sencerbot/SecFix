@@ -18,7 +18,12 @@ from typing import Any
 from sqlalchemy import insert, select
 from sqlalchemy.orm import Session
 
-from metaflow.infrastructure.database.models import BronzeRecord, FileRegistry, QuarantineRecord, utcnow
+from metaflow.infrastructure.database.models import (
+    BronzeRecord,
+    FileRegistry,
+    QuarantineRecord,
+    utcnow,
+)
 from metaflow.infrastructure.database.repositories import upsert_checkpoint
 from metaflow.pipeline.extraction.manifests.models import FileManifest
 
