@@ -12,11 +12,11 @@ import json
 from datetime import UTC, datetime
 from uuid import uuid4
 
+from metaflow.infrastructure.storage.base import BaseStorage
 from metaflow.pipeline.extraction.base import BaseExtractor
 from metaflow.pipeline.extraction.manifests.builder import ManifestBuilder
 from metaflow.pipeline.extraction.manifests.models import FileManifest
 from metaflow.pipeline.extraction.models import ExtractionRequest
-from metaflow.infrastructure.storage.base import BaseStorage
 
 
 class ExtractionManager:

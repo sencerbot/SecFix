@@ -13,7 +13,6 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from metaflow.intelligence.ml_scoring import ensure_model, train_model
 from metaflow.config.loader import LoadedConfig, load_config
 from metaflow.config.models import EntityConfig
 from metaflow.core.logging import get_logger
@@ -33,6 +32,8 @@ from metaflow.infrastructure.database.repositories import (
     start_pipeline_run,
     upsert_checkpoint,
 )
+from metaflow.infrastructure.storage.local_storage import LocalStorage
+from metaflow.intelligence.ml_scoring import ensure_model, train_model
 from metaflow.pipeline.extraction.connectors.local_file import LocalFileExtractor
 from metaflow.pipeline.extraction.manager import ExtractionManager
 from metaflow.pipeline.extraction.models import ExtractionRequest
@@ -40,7 +41,6 @@ from metaflow.pipeline.extraction.simulator import generate_sources
 from metaflow.pipeline.layers.bronze import ingest_manifests
 from metaflow.pipeline.layers.gold import build_gold
 from metaflow.pipeline.layers.silver import build_silver
-from metaflow.infrastructure.storage.local_storage import LocalStorage
 
 logger = get_logger()
 PIPELINE_LAYERS = ("extraction", "bronze", "silver", "gold")

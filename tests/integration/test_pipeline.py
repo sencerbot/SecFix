@@ -7,6 +7,7 @@ from pathlib import Path
 import yaml
 from sqlalchemy import func, select
 
+from metaflow.application.orchestrator import MetaFlow
 from metaflow.infrastructure.database.models import (
     BronzeRecord,
     FileRegistry,
@@ -14,14 +15,13 @@ from metaflow.infrastructure.database.models import (
     QuarantineRecord,
     SilverCompany,
 )
+from metaflow.infrastructure.storage.local_storage import LocalStorage
 from metaflow.pipeline.extraction.connectors.local_file import LocalFileExtractor
 from metaflow.pipeline.extraction.manager import ExtractionManager
 from metaflow.pipeline.extraction.models import ExtractionRequest
 from metaflow.pipeline.extraction.simulator import generate_sources
 from metaflow.pipeline.layers.bronze import ingest_manifests
 from metaflow.pipeline.layers.silver import build_silver
-from metaflow.application.orchestrator import MetaFlow
-from metaflow.infrastructure.storage.local_storage import LocalStorage
 
 
 def test_manifest_checksum_and_duplicate_extraction(project_root: Path) -> None:

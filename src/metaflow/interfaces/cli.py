@@ -7,8 +7,8 @@ import json
 import sys
 from typing import Any
 
-from metaflow.pipeline.extraction.simulator import generate_sources
 from metaflow.application.orchestrator import MetaFlow
+from metaflow.pipeline.extraction.simulator import generate_sources
 
 
 def _print_summary(summary: dict[str, Any]) -> None:

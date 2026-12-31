@@ -1,10 +1,10 @@
 
 from pathlib import Path
 
+from metaflow.infrastructure.storage.local_storage import LocalStorage
 from metaflow.pipeline.extraction.connectors.local_file import LocalFileExtractor
 from metaflow.pipeline.extraction.manager import ExtractionManager
 from metaflow.pipeline.extraction.models import ExtractionRequest
-from metaflow.infrastructure.storage.local_storage import LocalStorage
 
 
 def main():
