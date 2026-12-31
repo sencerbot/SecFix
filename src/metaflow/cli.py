@@ -15,9 +15,11 @@ def _print_summary(summary: dict[str, Any]) -> None:
     print(json.dumps({k: v for k, v in summary.items() if k != "gold_rows"}, indent=2))
     rows = summary.get("gold_rows") or []
     if rows:
-        print("\nGold companies (by lead score):")
+        print("\nGold companies (by ML score, rule score kept for comparison):")
         for row in rows:
             print(f"  {row['explanation']}")
+            if row.get("ml_explanation"):
+                print(f"    {row['ml_explanation']}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -35,6 +37,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("status", help="show control-plane counts")
     sub.add_parser("init-db", help="create database schemas/tables")
     sub.add_parser("generate-sources", help="write synthetic Salesforce/HubSpot files")
+    sub.add_parser("train-ml", help="train ML lead scorer on synthetic labelled data")
     args = parser.parse_args(argv)
     command = args.command or "demo"
 
@@ -46,7 +49,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     flow = MetaFlow(root=args.root, config_dir=args.config, database_url=args.database_url)
-    if command == "init-db":
+    if command == "train-ml":
+        print(json.dumps(flow.train_ml(), indent=2))
+    elif command == "init-db":
         print(json.dumps(flow.status(), indent=2))
     elif command == "status":
         print(json.dumps(flow.status(), indent=2))
