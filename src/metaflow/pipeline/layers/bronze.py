@@ -18,9 +18,9 @@ from typing import Any
 from sqlalchemy import insert, select
 from sqlalchemy.orm import Session
 
-from metaflow.database.models import BronzeRecord, FileRegistry, QuarantineRecord, utcnow
-from metaflow.database.repositories import upsert_checkpoint
-from metaflow.extraction.manifests.models import FileManifest
+from metaflow.infrastructure.database.models import BronzeRecord, FileRegistry, QuarantineRecord, utcnow
+from metaflow.infrastructure.database.repositories import upsert_checkpoint
+from metaflow.pipeline.extraction.manifests.models import FileManifest
 
 DEFAULT_BATCH_SIZE = 1_000
 MANIFEST_QUARANTINE_PREFIX = "invalid manifest:"

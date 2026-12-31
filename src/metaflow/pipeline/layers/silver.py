@@ -19,7 +19,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from metaflow.config.models import EntityConfig
-from metaflow.database.models import BronzeRecord, SilverCompany, utcnow
+from metaflow.infrastructure.database.models import BronzeRecord, SilverCompany, utcnow
 
 COUNTRY_CODES = {
     "germany": "DE", "de": "DE", "deutschland": "DE",

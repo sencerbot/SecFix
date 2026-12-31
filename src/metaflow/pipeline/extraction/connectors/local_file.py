@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from metaflow.extraction.base import BaseExtractor
-from metaflow.extraction.models import (
+from metaflow.pipeline.extraction.base import BaseExtractor
+from metaflow.pipeline.extraction.models import (
     ExtractionArtifact,
     ExtractionRequest,
 )

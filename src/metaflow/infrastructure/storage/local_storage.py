@@ -6,7 +6,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from metaflow.storage.base import BaseStorage
+from metaflow.infrastructure.storage.base import BaseStorage
 
 
 class LocalStorage(BaseStorage):

@@ -14,7 +14,7 @@ import os
 import urllib.request
 from typing import Any
 
-from metaflow.ai.signals import RulesSignalClassifier
+from metaflow.intelligence.signals import RulesSignalClassifier
 
 SIGNAL_KEYS = ("hiring_security", "enterprise_customers", "growing")
 

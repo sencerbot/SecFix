@@ -169,24 +169,54 @@ strings (`"200 employees"`) and invalid values (`"Unknown"`).
 
 ## Project structure
 
+The Python package is grouped by architectural responsibility. The pipeline
+stages live together; concrete database and storage implementations are kept
+away from orchestration and business transformations.
+
 ```text
-config/                 framework.yml · registry.yml · tables/companies.yml (+ contacts, disabled)
 src/metaflow/
-  config/               Pydantic models + YAML loader
-  core/                 structured JSON logging, retry/backoff
-  extraction/           base, local-file connector, manager, manifests, source simulator
-  storage/              storage abstraction + local filesystem
-  database/             SQLAlchemy models, engine/session, repositories
-  ingestion/            manifest discovery -> Bronze, quarantine
-  layers/               Silver (resolution/SCD), Gold (score/signals)
-  ai/                   signals + rules fallback, ML scoring v2, optional Ollama LLM
-  orchestrator.py       layer coordination, run/checkpoint tracking
-  cli.py                demo | run | status | init-db | generate-sources | train-ml
-migrations/             Alembic (initial control-plane migration)
-tests/                  unit · integration · e2e
-docker-compose.yml      PostgreSQL 16
+  __main__.py                  Python module entry point
+  application/
+    orchestrator.py            Coordinates configured pipeline runs
+  interfaces/
+    cli.py                     Command-line interface
+  config/                      YAML loading and Pydantic configuration models
+  core/                        Shared logging and retry utilities
+  pipeline/
+    extraction/
+      connectors/              Source-specific extraction adapters
+      manifests/               Batch manifest models and builders
+      simulator.py             Synthetic CRM source-file generator
+      manager.py               Extraction lifecycle and publication
+    layers/
+      bronze.py                Manifest validation, quarantine and raw ingestion
+      silver.py                Canonicalisation, identity resolution and SCD
+      gold.py                  Business-ready output and scoring enrichment
+  infrastructure/
+    database/                  SQLAlchemy models, sessions and repositories
+    storage/                   Storage interface and local filesystem adapter
+  intelligence/                Rules, ML scoring and optional LLM classification
+
+config/                        Framework, entity registry and table definitions
+data/source_simulator/         Bundled local Salesforce/HubSpot sample inputs
+examples/                      Small standalone usage examples
+migrations/                    Alembic migrations
+tests/
+  unit/                        Isolated unit tests
+  integration/                 Cross-component pipeline tests
+  e2e/                         End-to-end CLI/pipeline tests
+.github/workflows/             CI quality checks
 ```
 
+### How to navigate the code
+
+- Start with `interfaces/cli.py` to see the available commands.
+- Read `application/orchestrator.py` to understand how a run is coordinated.
+- Follow `pipeline/extraction` → `pipeline/layers/bronze.py` →
+  `pipeline/layers/silver.py` → `pipeline/layers/gold.py` to trace data flow.
+- Look in `infrastructure` for database and file-storage implementations.
+- Look in `intelligence` for deterministic signals, ML scoring and the
+  optional local-LLM classifier.
 ## Configuration-driven execution and reliability hardening
 
 The reliability branch makes several of the framework's existing design

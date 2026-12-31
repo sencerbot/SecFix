@@ -1,8 +1,8 @@
 """Unit tests for deterministic transformation and signal-scoring helpers."""
 
-from metaflow.ai.signals import classify_signals, score_company
-from metaflow.layers.gold import _distinct_source_count
-from metaflow.layers.silver import (
+from metaflow.intelligence.signals import classify_signals, score_company
+from metaflow.pipeline.layers.gold import _distinct_source_count
+from metaflow.pipeline.layers.silver import (
     normalise_domain,
     parse_employee_count,
     standardise_country,

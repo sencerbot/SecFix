@@ -7,21 +7,21 @@ from pathlib import Path
 import yaml
 from sqlalchemy import func, select
 
-from metaflow.database.models import (
+from metaflow.infrastructure.database.models import (
     BronzeRecord,
     FileRegistry,
     LayerRun,
     QuarantineRecord,
     SilverCompany,
 )
-from metaflow.extraction.connectors.local_file import LocalFileExtractor
-from metaflow.extraction.manager import ExtractionManager
-from metaflow.extraction.models import ExtractionRequest
-from metaflow.extraction.simulate_sources import generate_sources
-from metaflow.ingestion.engine import ingest_manifests
-from metaflow.layers.silver import build_silver
-from metaflow.orchestrator import MetaFlow
-from metaflow.storage.local_storage import LocalStorage
+from metaflow.pipeline.extraction.connectors.local_file import LocalFileExtractor
+from metaflow.pipeline.extraction.manager import ExtractionManager
+from metaflow.pipeline.extraction.models import ExtractionRequest
+from metaflow.pipeline.extraction.simulator import generate_sources
+from metaflow.pipeline.layers.bronze import ingest_manifests
+from metaflow.pipeline.layers.silver import build_silver
+from metaflow.application.orchestrator import MetaFlow
+from metaflow.infrastructure.storage.local_storage import LocalStorage
 
 
 def test_manifest_checksum_and_duplicate_extraction(project_root: Path) -> None:
@@ -199,7 +199,7 @@ def test_layer_failure_is_recorded_with_layer_context(
     project_root: Path, monkeypatch
 ) -> None:
     """A transformation failure creates both a failed LayerRun and a pipeline error."""
-    from metaflow import orchestrator
+    from metaflow.application import orchestrator
 
     generate_sources(project_root / "data/source_simulator")
     flow = MetaFlow(root=project_root)

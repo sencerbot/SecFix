@@ -9,9 +9,9 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from metaflow.ai.ml_scoring import DEFAULT_MODEL_PATH, predict_company
-from metaflow.ai.signals import score_company
-from metaflow.database.models import GoldCompany, SilverCompany, utcnow
+from metaflow.intelligence.ml_scoring import DEFAULT_MODEL_PATH, predict_company
+from metaflow.intelligence.signals import score_company
+from metaflow.infrastructure.database.models import GoldCompany, SilverCompany, utcnow
 
 
 def _distinct_source_count(source_names: str | None) -> int:

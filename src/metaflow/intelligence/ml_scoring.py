@@ -26,7 +26,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from metaflow.ai.signals import classify_signals
+from metaflow.intelligence.signals import classify_signals
 
 MODEL_VERSION = "ml-v2-logreg-1"
 DEFAULT_MODEL_PATH = Path("data/storage/models/lead_scorer.pkl")
