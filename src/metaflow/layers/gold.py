@@ -1,4 +1,4 @@
-"""Gold layer: business-ready companies with score, signals and explanation."""
+"""Gold layer: enrich current Silver companies with business-facing scores."""
 
 from __future__ import annotations
 
@@ -14,17 +14,29 @@ from metaflow.ai.signals import score_company
 from metaflow.database.models import GoldCompany, SilverCompany, utcnow
 
 
+def _distinct_source_count(source_names: str | None) -> int:
+    """Count unique source systems in Silver's comma-separated source list."""
+    sources = {name.strip() for name in (source_names or "").split(",") if name.strip()}
+    return max(1, len(sources))
+
+
 def build_gold(
     session: Session,
     gold_root: str | Path = "data/gold",
     model_path: str | Path = DEFAULT_MODEL_PATH,
 ) -> dict[str, Any]:
+    """Score every current Silver company and persist a JSONL consumer export.
+
+    Rule scoring remains deterministic. ML scoring is additional and may
+    explicitly fall back when no trained model artifact is available.
+    """
     current = session.scalars(
         select(SilverCompany)
         .where(SilverCompany.is_current.is_(True))
         .order_by(SilverCompany.company_key)
     ).all()
     rows: list[dict[str, Any]] = []
+
     for silver in current:
         company = {
             "company_name": silver.company_name,
@@ -33,7 +45,9 @@ def build_gold(
             "employee_count": silver.employee_count,
             "industry": silver.industry,
             "signals_text": silver.signals_text,
-            "source_count": max(1, len(silver.source_record_ids_json or [])),
+            # Count CRM systems, not individual source rows; two Salesforce
+            # records still represent one source system.
+            "source_count": _distinct_source_count(silver.source_name),
             "quality_flags": silver.quality_flags_json or [],
         }
         scored = score_company(company)
@@ -68,17 +82,21 @@ def build_gold(
             for field, value in values.items():
                 setattr(gold, field, value)
         rows.append({**values, "updated_at": values["updated_at"].isoformat()})
+
     session.commit()
 
     root = Path(gold_root)
     root.mkdir(parents=True, exist_ok=True)
     output = root / "companies.jsonl"
     rows.sort(
-        key=lambda r: (-(r["ml_score"] if r["ml_score"] is not None else r["lead_score"]),
-                       r["company_name"])
+        key=lambda row: (
+            -(row["ml_score"] if row["ml_score"] is not None else row["lead_score"]),
+            row["company_name"],
+        )
     )
     output.write_text(
-        "".join(json.dumps(row, sort_keys=True) + "\n" for row in rows), encoding="utf-8"
+        "".join(json.dumps(row, sort_keys=True) + "\n" for row in rows),
+        encoding="utf-8",
     )
     return {
         "gold_companies": len(rows),

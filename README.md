@@ -187,6 +187,46 @@ tests/                  unit · integration · e2e
 docker-compose.yml      PostgreSQL 16
 ```
 
+## Configuration-driven execution and reliability hardening
+
+The reliability branch makes several of the framework's existing design
+intentions operational:
+
+- Enabled entities are resolved through the entity registry. Extraction sources
+  are enumerated from each entity's YAML sources mapping rather than a fixed
+  Salesforce/HubSpot tuple. With the current local connector, each source is
+  expected at data/source_simulator/<source>/<entity>.jsonl.
+- Per-entity layer switches are honoured. Silver and Gold currently have
+  company-specific implementations; enabling those layers for another entity
+  fails explicitly until a handler and entity-specific persistence model exist.
+- Bronze ingestion validates files as a stream, verifies size and checksum,
+  then inserts bounded batches. A file's Bronze rows and its FileRegistry status
+  are committed together in one database transaction.
+- Malformed manifests and invalid data files are recorded in quarantine rather
+  than silently disappearing from discovery.
+- Manifest file paths are constrained to the landing root to prevent a crafted
+  manifest URI from reading files outside the landing zone.
+- Silver scans Bronze with bounded result fetching and can bridge a name-only
+  Silver identity to a domain key only when the accumulated source history
+  yields exactly one matching domain. Ambiguous names are deliberately not
+  auto-merged.
+- Employee-count parsing rejects ranges, decimals, and magnitude expressions
+  instead of accepting the first number as if it were an exact count.
+- Gold's source_count counts distinct source systems rather than the number
+  of source records. Layer failures are recorded with their layer/entity
+  context after rolling back any failed database transaction.
+
+### Current scope after this hardening
+
+This is still a local, single-process MVP. The local-file connector is the only
+implemented connector; the storage adapter is still local filesystem; Silver
+groups canonical rows in process memory; Gold is implemented only for
+companies; and there is no distributed lock, work queue, scheduler, or
+checkpoint-driven resume. The new bounded Bronze ingestion and Bronze query
+fetching improve memory behaviour, but they do not make the whole pipeline a
+distributed large-data engine. Real CRM APIs and production ML labels remain
+future work.
+
 ## AWS roadmap (step 2, not built yet)
 
 - **S3** landing/Bronze/Gold storage behind the existing storage abstraction
