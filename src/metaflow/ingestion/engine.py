@@ -322,6 +322,10 @@ def ingest_manifests(
         # Bronze row. A database failure rolls back this file's inserts as a unit.
         try:
             added = _insert_jsonl_in_batches(session, data_path, manifest, batch_size)
+            # Detect a source file changing between preflight validation and
+            # the second streaming pass, before any rows become durable.
+            if _sha256(data_path) != manifest.checksum:
+                raise ValueError("data file changed while it was being ingested")
             registry.ingestion_status = "ingested"
             registry.error_message = None
             registry.processed_at = utcnow()

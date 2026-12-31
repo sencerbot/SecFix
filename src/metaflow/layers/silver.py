@@ -300,6 +300,12 @@ def build_silver(session: Session, entity: EntityConfig) -> dict[str, Any]:
             session.add(SilverCompany(**values, effective_from=now, is_current=True))
             summary["inserted"] += 1
         elif current.record_hash == digest:
+            # Business attributes are unchanged, so do not create an SCD version.
+            # Still refresh source lineage and quality metadata: a newly arrived
+            # CRM record can enrich provenance without changing tracked columns.
+            for field, value in values.items():
+                setattr(current, field, value)
+            current.updated_at = utcnow()
             summary["unchanged"] += 1
         elif entity.scd.type == 1:
             for field, value in values.items():

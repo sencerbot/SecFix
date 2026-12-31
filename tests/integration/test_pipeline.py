@@ -259,3 +259,65 @@ def test_entity_resolution_and_scd2(project_root: Path) -> None:
         assert current.employee_count == 900
         closed = [v for v in versions if not v.is_current][0]
         assert closed.effective_to is not None
+
+
+def test_unchanged_silver_refreshes_source_lineage(project_root: Path) -> None:
+    """A second CRM with identical attributes still contributes source provenance."""
+    flow = MetaFlow(root=project_root)
+    entity = flow.config.entities["companies"]
+
+    with flow.sessions() as session:
+        session.add(
+            BronzeRecord(
+                batch_id="salesforce-lineage",
+                source_name="salesforce",
+                entity_name="companies",
+                line_number=1,
+                source_record_id="SF-ACME",
+                raw_json={
+                    "Id": "SF-ACME",
+                    "Name": "Acme GmbH",
+                    "Website": "https://acme.de",
+                    "BillingCountry": "Germany",
+                    "NumberOfEmployees": "200",
+                    "Industry": "Software",
+                    "Description": "Hiring a CISO",
+                },
+                checksum="c" * 64,
+            )
+        )
+        session.commit()
+        build_silver(session, entity)
+
+        session.add(
+            BronzeRecord(
+                batch_id="hubspot-lineage",
+                source_name="hubspot",
+                entity_name="companies",
+                line_number=1,
+                source_record_id="HS-ACME",
+                raw_json={
+                    "hs_object_id": "HS-ACME",
+                    "name": "Acme GmbH",
+                    "domain": "acme.de",
+                    "country": "DE",
+                    "numberofemployees": 200,
+                    "industry": "Software",
+                    "description": "Hiring a CISO",
+                },
+                checksum="d" * 64,
+            )
+        )
+        session.commit()
+        summary = build_silver(session, entity)
+
+        current = session.scalar(
+            select(SilverCompany).where(
+                SilverCompany.company_key == "domain:acme.de",
+                SilverCompany.is_current.is_(True),
+            )
+        )
+        assert summary["unchanged"] == 1
+        assert current is not None
+        assert current.source_name == "hubspot,salesforce"
+        assert set(current.source_record_ids_json) == {"SF-ACME", "HS-ACME"}
