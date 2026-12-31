@@ -1,0 +1,52 @@
+name: MetaFlow demo smoke test
+
+on:
+  # Run the real demo after every change that reaches the default branch.
+  push:
+    branches:
+      - main
+  # Exercise the demo before a PR can be merged into main.
+  pull_request:
+    branches:
+      - main
+  # Keep a manual entry point for maintainers.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  demo-smoke-test:
+    name: Run MetaFlow demo end to end
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Use a dedicated SQLite database so CI never depends on developer data.
+      DATABASE_URL: sqlite:///data/metaflow-demo-ci.db
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Install project and development dependencies
+        run: uv sync --all-groups
+
+      - name: Run demo through the Python module entry point
+        run: uv run python -m metaflow demo
+
+      - name: Run demo through the installed CLI entry point
+        run: uv run metaflow demo
+
+      - name: Verify the generated control-plane state is readable
+        run: uv run metaflow status
+
+      - name: Assert demo output and rerun idempotency
+        run: uv run pytest -q tests/e2e/test_demo.py
